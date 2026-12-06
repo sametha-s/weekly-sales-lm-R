@@ -19,40 +19,69 @@ customer\_visits & Number of customer visits during the week \\
 \end{tabular}
 \end{flushleft}
 
-```{r, echo = FALSE}
+### Loading the dataset 
+```{r}
 sales <- read.csv("data/STS4407_Tutorial3_Sales.csv")
 ```
 
-## Question 1(a)
+### Quick look at the dataset
+```{r}
+head(sales, 5)
+```
 
-### Dataset Checks
+## 1.0 Question 1(a)
+
+
+### 1.1 Dataset Checks
 ```{r, message = FALSE, results = "hide"}
 colSums(is.na(sales))
 nrow(sales)
 length(unique(sales$store_id))
 ```
 
-From the dataset checks, there are no missing values in any of the five columns from the `sales` dataset used in this study. There are a total of 32 rows and 32 unique store ID's, where each row is one unique observation from each store branch (Branch 1 - 32).
+From the checks, there are no missing values in any of the five columns from the dataset used in this study. There are a total of 32 rows and 32 unique store ID's, where each row is one unique observation from each store branch (Branch 1 - 32).
 
-### Quantiles of Weekly Sales
+
+
+### 1.2 Quartiles of Weekly Sales
 ```{r, results = "hide"}
 q1 <- quantile(sales$weekly_sales, type = 7, 0.25)
 q3 <- quantile(sales$weekly_sales, type = 7, 0.75)
-
 iqr <- q3 - q1
-
 lower_fence <- q1 - (1.5 * iqr)
 upper_fence <- q3 + (1.5 * iqr)
 ```
 
-```{r, results = "hide"}
-sales$store_id[sales$weekly_sales < lower_fence]
-sales$store_id[sales$weekly_sales > upper_fence]
+The first (Q1) and third (Q3) quartiles of the weekly sales revenue were found using the default sample quantile algorithm where Q1 $\approx$ 44.9425 and Q3 $\approx$ 55.9725. Subsequently, using those values, the interquartile range (IQR) was calculated by subtracting Q1 from Q3. The lower and upper fences were then calculated manually using the appropriate formulas:
+
+$$ \text{Lower Fence (L)} = Q1 - 1.5(IQR) $$
+$$ \text{Upper Fence (U)} = Q3 + 1.5(IQR) $$
+where L $\approx$ 28.3975 and U $\approx$ 72.5175.
+
+
+```{r, echo = FALSE, results = "hide"}
+lower <- sales$store_id[sales$weekly_sales < lower_fence]
+upper <- sales$store_id[sales$weekly_sales > upper_fence]
 ```
 
-### Boxplot of Weekly Sales
+Then, the store ID of the values that extend beyond the lower upper and fences were found. The store with ID *S32* was found to have a value less than the lower fence while the store with ID *S30* was found to have a value more than the upper fence. 
+
+Flagged Stores: 
+
+\begin{flushleft}
+\begin{tabular}{@{}llr@{}}
+\hline
+\textbf{Store ID} & \textbf{Store Name} & \textbf{Weekly Sales (RM1000)} \\
+\hline
+S30 & Branch 30 & 77 \\
+S32 & Branch 32 & 10 \\
+\hline
+\end{tabular}
+\end{flushleft}
 
 
+
+### 1.3 Boxplot of Weekly Sales Revenue
 
 ```{r sales-boxplot, echo=FALSE, message=FALSE, warning=FALSE, fig.width=5, fig.height=4, fig.align='center', out.width='75%'}
 library(ggplot2)
@@ -74,11 +103,11 @@ ggplot(sales, aes(x = "", y = weekly_sales)) +
   theme_classic(base_size = 12) 
 ```
 
-### Why a flag is not by itself a reason to delete a record
+### 1.4 Why a flag is not by itself a reason to delete a record
 
-## Question 1(b)
+## 2.0 Question 1(b)
 
-### Fit Model 1 (M1)
+### 2.1 Model 1 (M1)
 ```{r, results = "hide"}
 M1 <- lm(weekly_sales ~ advertising, data = sales)
 summary(M1)
@@ -91,7 +120,7 @@ Each additional RM100 in weekly advertising expenditure is associated with an in
 
 The model has a R-squared (coefficient of determination) value of approximately 0.6229 which suggests that around 62.29% of the variation in the response variable (weekly sales revenue) is explained by the relationship between the response and predictor variables (weekly sales revenue and weekly advertising expenditure). The residual standard error is 7.122 (RM1,000) indicating that observed weekly sales revenue typically deviates from the values predicted by the regression model by approximately RM7,122.
 
-### Weekly Sales vs Advertising Scatterplot
+### 2.2 Weekly Sales vs Advertising Scatterplot
 ```{r, echo = FALSE}
 ggplot(sales, aes(x = advertising, y = weekly_sales)) +
   geom_point(color = "steelblue") +
@@ -107,9 +136,9 @@ ggplot(sales, aes(x = advertising, y = weekly_sales)) +
 
 interpret the advertising coefficient in context and distinguish an association from a causal effect.
 
-## Question 1(c)
+## 3.0 Question 1(c)
 
-### Standardised Residuals vs Fitted Values of M1
+### 3.1 Standardised Residuals vs Fitted Values of M1
 ```{r, echo = FALSE}
 diagnostics_M1 <- data.frame(
   fitted = fitted(M1),
@@ -147,7 +176,7 @@ ggplot(diagnostics_M1, aes(x = fitted, y = std_residual)) +
   theme_minimal()
 ```
 
-### Normal Q-Q Plot of M1
+### 3.2 Normal Q-Q Plot of M1
 ```{r, echo = FALSE}
 qq_data <- data.frame(
   std_residual = rstandard(M1)
@@ -176,3 +205,25 @@ A normal Q-Q plot was used to assess whether the regression errors are approxima
 
 A Q-Q plot compares the distribution of the residuals with a theoretical normal distribution after sorting them by size. It does not retain information about their original observation order. Consequently, it cannot reveal if errors from different observations are related. Hence, rearranging the same residuals would leave the Q-Q plot unchanged. Normality and independence are separate assumptions.
 
+## 4.0 Question 2(a)
+
+### 4.1 M1: Externally Studentised Residuals
+```{r}
+rstudent_m1 <- rstudent(M1)
+flag_rstudent <- sales$store_id[abs(rstudent_m1) > 2]
+```
+The studentised residuals of the M1 model were found and branches were flagged where the absolute value of its studentised residuals exceeded 2. 
+
+Flagged Branches:
+```{r, echo = FALSE}
+data.frame(
+  "Store ID" = sales$store_id[abs(rstudent_m1) > 2],
+  "Store Name" = sales$store_name[abs(rstudent_m1) > 2],
+  "Studentised Residual" = rstudent_m1[abs(rstudent_m1) > 2],
+  "Absolute Studentised Residual" = abs(rstudent_m1[abs(rstudent_m1) > 2])
+)
+```
+
+Branch 29 (S29) has the largest absolute externally studentised residual, with a value of 4.475580. Its positive sign indicates that observed weekly sales exceed the value predicted by M1, meaning the model underpredicts the weekly sales. This observation is therefore flagged as a potential outlier in the response, conditional on advertising expenditure.
+
+### 4.2 
