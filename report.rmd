@@ -1,0 +1,178 @@
+# STS4407 Tutorial 3 Report
+#### Name: Sametha Sivalingam | Matrix No: SA00280
+
+## Study Objective
+To investigate how weekly sales are associated with weekly advertising expenditure, then adjusting for customer visits.
+
+## Study Dataset
+\begin{flushleft}
+\begin{tabular}{@{}ll@{}}
+\hline
+\textbf{Variable} & \textbf{Meaning} \\
+\hline
+store\_id & Branch ID (S01 - S32) \\
+store\_name & Branch label \\
+weekly\_sales & Weekly sales revenue (RM1,000) \\
+advertising & Weekly advertising expenditure (RM100) \\
+customer\_visits & Number of customer visits during the week \\
+\hline
+\end{tabular}
+\end{flushleft}
+
+```{r, echo = FALSE}
+sales <- read.csv("data/STS4407_Tutorial3_Sales.csv")
+```
+
+## Question 1(a)
+
+### Dataset Checks
+```{r, message = FALSE, results = "hide"}
+colSums(is.na(sales))
+nrow(sales)
+length(unique(sales$store_id))
+```
+
+From the dataset checks, there are no missing values in any of the five columns from the `sales` dataset used in this study. There are a total of 32 rows and 32 unique store ID's, where each row is one unique observation from each store branch (Branch 1 - 32).
+
+### Quantiles of Weekly Sales
+```{r, results = "hide"}
+q1 <- quantile(sales$weekly_sales, type = 7, 0.25)
+q3 <- quantile(sales$weekly_sales, type = 7, 0.75)
+
+iqr <- q3 - q1
+
+lower_fence <- q1 - (1.5 * iqr)
+upper_fence <- q3 + (1.5 * iqr)
+```
+
+```{r, results = "hide"}
+sales$store_id[sales$weekly_sales < lower_fence]
+sales$store_id[sales$weekly_sales > upper_fence]
+```
+
+### Boxplot of Weekly Sales
+
+
+
+```{r sales-boxplot, echo=FALSE, message=FALSE, warning=FALSE, fig.width=5, fig.height=4, fig.align='center', out.width='75%'}
+library(ggplot2)
+
+ggplot(sales, aes(x = "", y = weekly_sales)) +
+  geom_boxplot(
+    width = 0.3,
+    fill = "#B8D8E8",
+    colour = "#245570",
+    linewidth = 0.7,
+    outlier.colour = "#C0392B",
+    outlier.size = 2.5
+  ) +
+  labs(
+    title = "Distribution of Weekly Sales",
+    x = NULL,
+    y = "Weekly sales revenue (RM1,000)"
+  ) +
+  theme_classic(base_size = 12) 
+```
+
+### Why a flag is not by itself a reason to delete a record
+
+## Question 1(b)
+
+### Fit Model 1 (M1)
+```{r, results = "hide"}
+M1 <- lm(weekly_sales ~ advertising, data = sales)
+summary(M1)
+```
+
+A linear regression model was fitted onto the data where the response is the weekly sales revenue (in RM1,000) and the predictor is the weekly advertising expenditure (in RM100). The fitted regression equation is:
+
+$$\widehat{\text{Weekly Sales}} = 21.1136 + 0.6979 (\text{advertising})$$
+Each additional RM100 in weekly advertising expenditure is associated with an increase of approximately RM697.90 in predicted weekly sales revenue, on average. When weekly advertising expenditure is RM0, the model predicts weekly sales revenue of approximately RM21,113.60. 
+
+The model has a R-squared (coefficient of determination) value of approximately 0.6229 which suggests that around 62.29% of the variation in the response variable (weekly sales revenue) is explained by the relationship between the response and predictor variables (weekly sales revenue and weekly advertising expenditure). The residual standard error is 7.122 (RM1,000) indicating that observed weekly sales revenue typically deviates from the values predicted by the regression model by approximately RM7,122.
+
+### Weekly Sales vs Advertising Scatterplot
+```{r, echo = FALSE}
+ggplot(sales, aes(x = advertising, y = weekly_sales)) +
+  geom_point(color = "steelblue") +
+  geom_smooth(method = "lm", formula = y ~ x,
+    se = FALSE, color = "red") +
+  labs(
+    title = "Weekly Sales vs Advertising with fitted regression line",
+    x = "Advertising",
+    y = "Weekly Sales"
+  ) +
+  theme_minimal()
+```
+
+interpret the advertising coefficient in context and distinguish an association from a causal effect.
+
+## Question 1(c)
+
+### Standardised Residuals vs Fitted Values of M1
+```{r, echo = FALSE}
+diagnostics_M1 <- data.frame(
+  fitted = fitted(M1),
+  std_residual = rstandard(M1)
+)
+
+ggplot(diagnostics_M1, aes(x = fitted, y = std_residual)) +
+  geom_hline(
+    yintercept = 0,
+    colour = "grey40",
+    linetype = "dashed"
+  ) +
+  geom_hline(
+    yintercept = c(-2, 2),
+    colour = "grey70",
+    linetype = "dotted"
+  )  +
+  geom_point(
+    colour = "#245570",
+    size = 2.5,
+    alpha = 0.8
+  ) +
+  geom_smooth(
+    method = "loess",
+    formula = y ~ x,
+    se = FALSE,
+    colour = "#C0392B",
+    linewidth = 0.7
+  ) +
+  labs(
+    title = "Standardised Residuals vs Fitted Values",
+    x = "Fitted weekly sales revenue (RM1,000)",
+    y = "Standardised residuals"
+  ) +
+  theme_minimal()
+```
+
+### Normal Q-Q Plot of M1
+```{r, echo = FALSE}
+qq_data <- data.frame(
+  std_residual = rstandard(M1)
+)
+
+ggplot(qq_data, aes(sample = std_residual)) +
+  stat_qq(
+    colour = "#245570",
+    size = 2.5,
+    alpha = 0.8
+  ) +
+  stat_qq_line(
+    colour = "#C0392B",
+    linewidth = 0.7,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Normal Q-Q Plot of M1",
+    x = "Theoretical Normal Quantiles",
+    y = "Standardised Residuals"
+  ) +
+  theme_minimal()
+```
+
+A normal Q-Q plot was used to assess whether the regression errors are approximately normally distributed. For M1, most standardised residuals in the centre of the distribution closely follow the reference line. However, two observations in the lower tail and one observation in the upper tail deviate substantially from the line. These departures suggest heavier than normal tails and potentially outlying observations. Although the central points follow the line closely, the extreme departures make normality questionable. This pattern does not, by itself, establish that the linear form of the mean model is incorrect.
+
+A Q-Q plot compares the distribution of the residuals with a theoretical normal distribution after sorting them by size. It does not retain information about their original observation order. Consequently, it cannot reveal if errors from different observations are related. Hence, rearranging the same residuals would leave the Q-Q plot unchanged. Normality and independence are separate assumptions.
+
