@@ -134,7 +134,7 @@ ggplot(sales, aes(x = advertising, y = weekly_sales)) +
   theme_minimal()
 ```
 
-interpret the advertising coefficient in context and distinguish an association from a causal effect.
+TODO : interpret the advertising coefficient in context and distinguish an association from a causal effect.
 
 ## 3.0 Question 1(c)
 
@@ -176,6 +176,9 @@ ggplot(diagnostics_M1, aes(x = fitted, y = std_residual)) +
   theme_minimal()
 ```
 
+TODO Intepretation of plot
+
+
 ### 3.2 Normal Q-Q Plot of M1
 ```{r, echo = FALSE}
 qq_data <- data.frame(
@@ -215,7 +218,20 @@ flag_rstudent <- sales$store_id[abs(rstudent_m1) > 2]
 The studentised residuals of the M1 model were found and branches were flagged where the absolute value of its studentised residuals exceeded 2. 
 
 Flagged Branches:
-```{r, echo = FALSE}
+
+\begin{flushleft}
+\begin{tabular}{@{}llr@{}}
+\hline
+\textbf{Store ID} & \textbf{Store Name} & \textbf{Studentised Residual} \\
+\hline
+S29 & Branch 29 & 4.475580 \\
+S31 & Branch 31 & -4.353476 \\
+S32 & Branch 32 & -3.597472 \\
+\hline
+\end{tabular}
+\end{flushleft}
+
+```{r, echo = FALSE, results = "hide"}
 data.frame(
   "Store ID" = sales$store_id[abs(rstudent_m1) > 2],
   "Store Name" = sales$store_name[abs(rstudent_m1) > 2],
@@ -226,4 +242,18 @@ data.frame(
 
 Branch 29 (S29) has the largest absolute externally studentised residual, with a value of 4.475580. Its positive sign indicates that observed weekly sales exceed the value predicted by M1, meaning the model underpredicts the weekly sales. This observation is therefore flagged as a potential outlier in the response, conditional on advertising expenditure.
 
-### 4.2 
+## 5.0 Question 2(b)
+
+### 5.1 M1 Leverage
+
+```{r, results = "hide"}
+p <- M1$rank
+n <- nobs(M1)
+cutoff_leverage_m1 <- 2 * (p / n)
+
+# Find leverage values of M1 
+h <- hatvalues(M1)
+
+# Find the store IDs where the leverage is above the cutoff
+sales$store_id[h > cutoff_leverage_m1]
+```

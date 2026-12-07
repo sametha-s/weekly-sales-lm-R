@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -42,6 +77,35 @@ ul.task-list li input[type="checkbox"] {
 <link href="report_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="report_files/libs/bootstrap/bootstrap-943e08653f4bd8ac7ab9292bfc489267.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -58,6 +122,154 @@ ul.task-list li input[type="checkbox"] {
 <h1>STS4407 Tutorial 3 Report</h1>
 <section id="name-sametha-sivalingam-matrix-no-sa00280" class="level4">
 <h4 class="anchored" data-anchor-id="name-sametha-sivalingam-matrix-no-sa00280">Name: Sametha Sivalingam | Matrix No: SA00280</h4>
+</section>
+<section id="study-objective" class="level2">
+<h2 class="anchored" data-anchor-id="study-objective">Study Objective</h2>
+<p>To investigate how weekly sales are associated with weekly advertising expenditure, then adjusting for customer visits.</p>
+</section>
+<section id="study-dataset" class="level2">
+<h2 class="anchored" data-anchor-id="study-dataset">Study Dataset</h2>
+<section id="loading-the-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="loading-the-dataset">Loading the dataset</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>sales <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/STS4407_Tutorial3_Sales.csv"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="quick-look-at-the-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="quick-look-at-the-dataset">Quick look at the dataset</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(sales, <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  store_id store_name weekly_sales advertising customer_visits
+1      S01  Branch 01        41.73       29.74             140
+2      S02  Branch 02        49.21       38.21             172
+3      S03  Branch 03        57.28       49.38             182
+4      S04  Branch 04        53.03       43.57             161
+5      S05  Branch 05        55.48       51.03             163</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="question-1a" class="level2">
+<h2 class="anchored" data-anchor-id="question-1a">1.0 Question 1(a)</h2>
+<section id="dataset-checks" class="level3">
+<h3 class="anchored" data-anchor-id="dataset-checks">1.1 Dataset Checks</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(sales))</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(sales)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">unique</span>(sales<span class="sc">$</span>store_id))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>From the checks, there are no missing values in any of the five columns from the dataset used in this study. There are a total of 32 rows and 32 unique store ID’s, where each row is one unique observation from each store branch (Branch 1 - 32).</p>
+</section>
+<section id="quartiles-of-weekly-sales" class="level3">
+<h3 class="anchored" data-anchor-id="quartiles-of-weekly-sales">1.2 Quartiles of Weekly Sales</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>q1 <span class="ot">&lt;-</span> <span class="fu">quantile</span>(sales<span class="sc">$</span>weekly_sales, <span class="at">type =</span> <span class="dv">7</span>, <span class="fl">0.25</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>q3 <span class="ot">&lt;-</span> <span class="fu">quantile</span>(sales<span class="sc">$</span>weekly_sales, <span class="at">type =</span> <span class="dv">7</span>, <span class="fl">0.75</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>iqr <span class="ot">&lt;-</span> q3 <span class="sc">-</span> q1</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>lower_fence <span class="ot">&lt;-</span> q1 <span class="sc">-</span> (<span class="fl">1.5</span> <span class="sc">*</span> iqr)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>upper_fence <span class="ot">&lt;-</span> q3 <span class="sc">+</span> (<span class="fl">1.5</span> <span class="sc">*</span> iqr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first (Q1) and third (Q3) quartiles of the weekly sales revenue were found using the default sample quantile algorithm where Q1 <span class="math inline">\(\approx\)</span> 44.9425 and Q3 <span class="math inline">\(\approx\)</span> 55.9725. Subsequently, using those values, the interquartile range (IQR) was calculated by subtracting Q1 from Q3. The lower and upper fences were then calculated manually using the appropriate formulas:</p>
+<p><span class="math display">\[ \text{Lower Fence (L)} = Q1 - 1.5(IQR) \]</span> <span class="math display">\[ \text{Upper Fence (U)} = Q3 + 1.5(IQR) \]</span> where L <span class="math inline">\(\approx\)</span> 28.3975 and U <span class="math inline">\(\approx\)</span> 72.5175.</p>
+<p>Then, the store ID of the values that extend beyond the lower upper and fences were found. The store with ID <em>S32</em> was found to have a value less than the lower fence while the store with ID <em>S30</em> was found to have a value more than the upper fence.</p>
+<p>Flagged Stores:</p>
+</section>
+<section id="boxplot-of-weekly-sales-revenue" class="level3">
+<h3 class="anchored" data-anchor-id="boxplot-of-weekly-sales-revenue">1.3 Boxplot of Weekly Sales Revenue</h3>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="report_files/figure-html/sales-boxplot-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:75.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="why-a-flag-is-not-by-itself-a-reason-to-delete-a-record" class="level3">
+<h3 class="anchored" data-anchor-id="why-a-flag-is-not-by-itself-a-reason-to-delete-a-record">1.4 Why a flag is not by itself a reason to delete a record</h3>
+</section>
+</section>
+<section id="question-1b" class="level2">
+<h2 class="anchored" data-anchor-id="question-1b">2.0 Question 1(b)</h2>
+<section id="model-1-m1" class="level3">
+<h3 class="anchored" data-anchor-id="model-1-m1">2.1 Model 1 (M1)</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>M1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(weekly_sales <span class="sc">~</span> advertising, <span class="at">data =</span> sales)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(M1)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A linear regression model was fitted onto the data where the response is the weekly sales revenue (in RM1,000) and the predictor is the weekly advertising expenditure (in RM100). The fitted regression equation is:</p>
+<p><span class="math display">\[\widehat{\text{Weekly Sales}} = 21.1136 + 0.6979 (\text{advertising})\]</span> Each additional RM100 in weekly advertising expenditure is associated with an increase of approximately RM697.90 in predicted weekly sales revenue, on average. When weekly advertising expenditure is RM0, the model predicts weekly sales revenue of approximately RM21,113.60.</p>
+<p>The model has a R-squared (coefficient of determination) value of approximately 0.6229 which suggests that around 62.29% of the variation in the response variable (weekly sales revenue) is explained by the relationship between the response and predictor variables (weekly sales revenue and weekly advertising expenditure). The residual standard error is 7.122 (RM1,000) indicating that observed weekly sales revenue typically deviates from the values predicted by the regression model by approximately RM7,122.</p>
+</section>
+<section id="weekly-sales-vs-advertising-scatterplot" class="level3">
+<h3 class="anchored" data-anchor-id="weekly-sales-vs-advertising-scatterplot">2.2 Weekly Sales vs Advertising Scatterplot</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="report_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>TODO : interpret the advertising coefficient in context and distinguish an association from a causal effect.</p>
+</section>
+</section>
+<section id="question-1c" class="level2">
+<h2 class="anchored" data-anchor-id="question-1c">3.0 Question 1(c)</h2>
+<section id="standardised-residuals-vs-fitted-values-of-m1" class="level3">
+<h3 class="anchored" data-anchor-id="standardised-residuals-vs-fitted-values-of-m1">3.1 Standardised Residuals vs Fitted Values of M1</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="report_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>TODO Intepretation of plot</p>
+</section>
+<section id="normal-q-q-plot-of-m1" class="level3">
+<h3 class="anchored" data-anchor-id="normal-q-q-plot-of-m1">3.2 Normal Q-Q Plot of M1</h3>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="report_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>A normal Q-Q plot was used to assess whether the regression errors are approximately normally distributed. For M1, most standardised residuals in the centre of the distribution closely follow the reference line. However, two observations in the lower tail and one observation in the upper tail deviate substantially from the line. These departures suggest heavier than normal tails and potentially outlying observations. Although the central points follow the line closely, the extreme departures make normality questionable. This pattern does not, by itself, establish that the linear form of the mean model is incorrect.</p>
+<p>A Q-Q plot compares the distribution of the residuals with a theoretical normal distribution after sorting them by size. It does not retain information about their original observation order. Consequently, it cannot reveal if errors from different observations are related. Hence, rearranging the same residuals would leave the Q-Q plot unchanged. Normality and independence are separate assumptions.</p>
+</section>
+</section>
+<section id="question-2a" class="level2">
+<h2 class="anchored" data-anchor-id="question-2a">4.0 Question 2(a)</h2>
+<section id="m1-externally-studentised-residuals" class="level3">
+<h3 class="anchored" data-anchor-id="m1-externally-studentised-residuals">4.1 M1: Externally Studentised Residuals</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>rstudent_m1 <span class="ot">&lt;-</span> <span class="fu">rstudent</span>(M1)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>flag_rstudent <span class="ot">&lt;-</span> sales<span class="sc">$</span>store_id[<span class="fu">abs</span>(rstudent_m1) <span class="sc">&gt;</span> <span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The studentised residuals of the M1 model were found and branches were flagged where the absolute value of its studentised residuals exceeded 2.</p>
+<p>Flagged Branches: FIXME draw proper table</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>   Store.ID Store.Name Studentised.Residual Absolute.Studentised.Residual
+29      S29  Branch 29             4.475580                      4.475580
+31      S31  Branch 31            -4.353476                      4.353476
+32      S32  Branch 32            -3.597472                      3.597472</code></pre>
+</div>
+</div>
+<p>Branch 29 (S29) has the largest absolute externally studentised residual, with a value of 4.475580. Its positive sign indicates that observed weekly sales exceed the value predicted by M1, meaning the model underpredicts the weekly sales. This observation is therefore flagged as a potential outlier in the response, conditional on advertising expenditure.</p>
+</section>
+<section id="section" class="level3">
+<h3 class="anchored" data-anchor-id="section">4.2</h3>
+</section>
 </section>
 </section>
 

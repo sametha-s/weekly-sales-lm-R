@@ -3,8 +3,9 @@
 # Name: Sametha Sivalingam
 # Matrix No: SA00280
 # -------------------------------------------------------------------
-
+# FIXME add variable names to plots and save them to an output folder
 # ----- Required Libraries ------------------------------------------
+# install.packages("ggplot2")
 library(ggplot2)
 
 # ----- Study Dataset -----------------------------------------------
@@ -22,7 +23,7 @@ library(ggplot2)
 
 sales <- read.csv("data/STS4407_Tutorial3_Sales.csv")
 
-# ----- Question 1(a) -----
+# ----- Question 1(a) -----------------------------------------------
 
 # Check the number of records and missing values
 colSums(is.na(sales)) # 0 missing values in any of the columns
@@ -61,15 +62,16 @@ ggplot(sales, aes(x = "", y = weekly_sales)) +
   theme_classic(base_size = 12) 
 boxplot.stats(sales$weekly_sales)$out
 
-# Why a flag is not by itself a reason to delete a record
+# TODO Why a flag is not by itself a reason to delete a record
+# --------------------------------------------------------------------
 
-# ----- Question 1(b) -----
+# ----- Question 1(b) -----------------------------------------------
 
 # Fit M1: weekly_sales ~ advertising
 M1 <- lm(weekly_sales ~ advertising, data = sales)
 summary(M1)
 
-# Equation
+# Regression Equation
 # Weekly Sales = 21.1136 + 0.6979(advertising)
 
 # R-squared: 0.6229
@@ -87,7 +89,7 @@ ggplot(sales, aes(x = advertising, y = weekly_sales)) +
   ) +
   theme_minimal()
 
-# ----- Question 1(c) -----
+# ----- Question 1(c) -------------------------------------------------
 
 # M1 Standardised Residual vs fitted plot
 diagnostics_M1 <- data.frame(
@@ -151,10 +153,9 @@ ggplot(qq_data, aes(sample = std_residual)) +
   ) +
   theme_minimal()
 
-# ----- Question 2(a) -----
+# ---------------------------------------------------------------------
 
-
-# produce a table giving ID, name and signed studentised residual for every flagged branch
+# ----- Question 2(a) -------------------------------------------------
 
 # use rstudent(M1) and flag abs(rstudent) > 2
 rstudent_m1 <- rstudent(M1)
@@ -164,7 +165,8 @@ flag_rstudent <- sales$store_id[abs(rstudent_m1) > 2] # S29, S31, S32
 flag_rst_table <- data.frame(
   "Store ID" = sales$store_id[abs(rstudent_m1) > 2],
   "Store Name" = sales$store_name[abs(rstudent_m1) > 2],
-  "Studentised Residual" = rstudent_m1[abs(rstudent_m1) > 2]
+  "Studentised Residual" = c(rstudent_m1[sales$store_id == "S29"], 
+    rstudent_m1[sales$store_id == "S31"], rstudent_m1[sales$store_id == "S32"])
 )
 flag_rst_table # print table in console
 
@@ -174,6 +176,97 @@ flag_rst_table # print table in console
 # This observation is therefore flagged as a potential outlier in the response, 
 # conditional on advertising expenditure.
 
-# ----- Question 2(b) -----
+# -----------------------------------------------------------------------------
 
-# calculate
+# ----- Question 2(b) ----------------------------------------------------------
+
+# calculate p, n and the cutoff 2p/n
+p <- M1$rank
+n <- nobs(M1)
+cutoff_leverage_m1 <- 2 * (p / n)
+
+# use hatvalues(M1) to list all branches above the cutoff, with their leverage values
+h <- hatvalues(M1)
+sales$store_id[h > cutoff_leverage_m1] # S26, S30, S31, S32
+
+print("Branches above the cutoff: ")
+data.frame(
+  "Store ID" = sales$store_id[h > cutoff_leverage_m1],
+  "Store Name" = sales$store_name[h > cutoff_leverage_m1],
+  "Leverage" = c(
+    h[sales$store_id == "S26"], h[sales$store_id == "S30"],
+    h[sales$store_id == "S31"], h[sales$store_id == "S32"]
+  )
+)
+
+# TODO explain why high leverage is not the same as a large residual or guaranteed influence.
+
+# ---------------------------------------------------------------------------------
+
+# ----- Question 2(c) -------------------------------------------------------------
+
+# Calculate cooks.distance(M1) and the cutoff 4/n
+cook_m1 <- cooks.distance(M1)
+cutoff_cook_m1 <- 4 / n
+
+# List all branches above the cutoff.
+sales$store_id[cook_m1 > cutoff_cook_m1] # S29, S31, S32
+
+# For the three largest Cook values, give ID, name, Cook value, 
+# externally studentised residual and leverage.
+cook_m1_sorted <- sort(cook_m1, decreasing = TRUE)
+cook_m1_largest <- head(cook_m1_sorted, 3)
+
+idx <- match(names(cook_m1_largest), rownames(sales))
+sales$store_id[idx] # S31, S32, S29
+
+cook_m1_table <- data.frame(
+  "Store ID" = sales$store_id[idx],
+  "Store Name" = sales$store_name[idx],
+  "Cook's Distance" = cook_m1[idx],
+  "Studentised Residual" = rstudent_m1[idx],
+  "Leverage" = h[idx]
+)
+cook_m1_table
+
+# TODO Add three separate yes/no screening column using the stated residual, leverage and Cook cutoffs.
+# TODO Identify the branch with the greatest Cook value.
+
+# ------------------------------------------------------------------------------------
+
+# ----- Question 3(a) ----------------------------------------------------------------
+
+# TODO Omit only the branch with the greatest M1 Cook value, and refit weekly_sales ~ advertising.
+# TODO Compare full-data and omitted-case advertising estimates, their standard errors and 95% confidence intervals in one table.
+# TODO Calculate omitted minus full slope and state whether its direction changes.
+
+# ------------------------------------------------------------------------------------
+
+# ----- Question 3(b) ----------------------------------------------------------------
+# TODO At advertising = 25, 35 and 45 (RM 100), calculate fitted mean weekly_sales from full M1 and the Q3(a) refit.
+# TODO For each weight, calculate difference = omitted-case prediction - full prediction 
+# TODO For each weight, calculate percentage change = 100 x difference / abs(full prediction).
+# TODO Identify where the largest absolute percentage change occurs.
+
+# ------------------------------------------------------------------------------------
+
+# ----- Question 3(c) ----------------------------------------------------------------
+
+# TODO Fit M2: weekly_sales ~ advertising + customer_visits using all 32 branches.
+# TODO Report the equation and interpret the advertising coefficient holding customer_visits fixed. 
+# TODO Create M2 residual and Q-Q plots
+# TODO Recalculate p, 2p/n and 4/n
+# TODO find the greatest Cook value and report that branch's externally studentised residual and leverage.
+# TODO Apply the new leverage cutoff, and compare its classification with M1.
+
+# ------------------------------------------------------------------------------------
+
+# ----- Question 3(d) -------------------------------------------------------------------
+
+# TODO Omit only the branch with the greatest M2 Cook value, and refit
+# TODO Calculate full and omitted-case advertising and customer_visits estimates, 
+# TODO and the omitted-minus-full change in each.
+# TODO At advertising = 35 and customer_visits = 150, calculate both fitted mean weekly_sales values, their difference and percentage change using the Q3(b) formula
+# TODO State whether either coefficient changes sign
+# TODO Explain why this data-selected omission does not establish that the branch is erroneous.
+# ------------------------------------------------------------------------------------
