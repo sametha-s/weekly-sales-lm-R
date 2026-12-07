@@ -257,3 +257,5 @@ h <- hatvalues(M1)
 # Find the store IDs where the leverage is above the cutoff
 sales$store_id[h > cutoff_leverage_m1]
 ```
+
+TODO explain why high leverage is not the same as a large residual or guaranteed influence.
