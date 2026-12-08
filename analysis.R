@@ -71,7 +71,26 @@ ggsave("output/sales_boxplot.png", plot = sales_boxplot)
 
 boxplot.stats(sales$weekly_sales)$out
 
-# TODO -- Why a flag is not by itself a reason to delete a record
+# -- Why a flag is not by itself a reason to delete a record
+# boxplot.stats() flags any value beyond 1.5 x IQR from the quartiles
+# (Tukey's fences). That rule is a convention for drawing the plot.
+# It is not a test of whether a value is wrong. A flagged week can be:
+#   - a real, valid observation: a festive season (Hari Raya, CNY,
+#     Deepavali), a promotion, a store opening, or a closure or stock-out
+#     that pulled sales down;
+#   - an error: a typo, a unit mix-up (RM vs RM1,000), a duplicated or
+#     partial week, or a data-entry fault.
+# Only the second kind is a reason to correct or remove the record, and
+# that has to be shown from the context (source records, calendar,
+# business notes), not from the boxplot.
+#
+# Deleting real extremes would:
+#   - understate the variability and the risk in weekly sales;
+#   - bias the mean and any model fitted later, and hide exactly the
+#     weeks the business most needs to understand;
+#   - make the result depend on an arbitrary cut-off (1.5 x IQR will
+#     flag some values in almost any skewed or large sample);
+#   - be undocumented data manipulation if done silently.
 # --------------------------------------------------------------------
 
 # ----- Question 1(b) -----------------------------------------------
@@ -211,12 +230,11 @@ leverage_cutoff_table <- data.frame(
   "Leverage" = c(
     h[sales$store_id == "S26"], h[sales$store_id == "S30"],
     h[sales$store_id == "S31"], h[sales$store_id == "S32"]
-  )
+  ),
+  check.names = FALSE
 )
 print("Branches above the cutoff: ")
 leverage_cutoff_table # print table in console
-
-# TODO -- explain why high leverage is not the same as a large residual or guaranteed influence.
 
 # ---------------------------------------------------------------------------------
 
@@ -250,7 +268,7 @@ cook_m1_table
 
 # -- Add three separate yes/no screening column using the stated residual, leverage and Cook cutoffs.
 cook_m1_table["RStudent > cutoff"] <- ifelse(
-  abs(cook_m1_table$Studentised.Residual) > 2,
+  abs(cook_m1_table$`Studentised Residual`) > 2,
   "yes",
   "no"
 )
@@ -260,11 +278,11 @@ cook_m1_table["Leverage > cutoff"] <- ifelse(
   "no")
 
 cook_m1_table["Cook's Distance > cutoff"] <- ifelse(
-  cook_m1_table$Cook.s.Distance > cutoff_cook_m1, 
+  cook_m1_table$`Cook's Distance` > cutoff_cook_m1, 
   "yes", 
   "no")
 
-cook_m1_table # print update table to console
+cook_m1_table # print updated table to console
 
 # -- Identify the branch with the greatest Cook value.
 # Branch 31 (S31) has the greatest Cook Value
@@ -322,7 +340,7 @@ full_slope <- coef(M1)[2] # 0.6979
 diff_slope <- omitted_slope - full_slope # 0.1553525
 diff_slope
 
-# TODO -- State if its direction changes
+# State if its direction changes
 
 # ------------------------------------------------------------------------------------
 
@@ -363,27 +381,146 @@ M2 <- lm(weekly_sales ~ advertising + customer_visits, data = sales)
 # -- Report the equation and interpret the advertising coefficient holding customer_visits fixed. 
 coef(M2)
 # Regression equation of M2: Weekly Sales = 12.47 + 0.47(advertising) + 0.11(customer visits)
-# TODO interpret the advertising coefficient holding customer_visits fixed.
 
-# TODO -- Create M2 residual and Q-Q plots
+# Holding customer visits fixed, each additional RM100 in weekly advertising expenditure is associated with
+# an increase of approximately RM470 in predicted weekly sales revenue, on average. This is smaller than the M1
+# estimate (about RM698), which suggests that part of the association between advertising and sales in M1 was shared
+# with customer visits. Since advertising may raise sales partly by bringing in more customers, this coefficient
+# describes the association with sales beyond what customer visits account for. It is not the total effect of
+# advertising, and like M1, it is an association rather than a causal effect.
+
+# -- Create M2 residual and Q-Q plots
+m2_diag <- data.frame(
+  fitted    = fitted(M2),
+  std_resid = rstandard(M2)
+)
+
+m2_resid_plot <- ggplot(m2_diag, aes(x = fitted, y = std_resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey40") +
+  geom_hline(yintercept = c(-2, 2), linetype = "dotted", colour = "grey60") +
+  geom_point(colour = "#245570", size = 2.5, alpha = 0.85) +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = "#C0392B") +
+  labs(
+    title = "M2: Standardised Residuals vs Fitted Values",
+    x = "Fitted weekly sales revenue (RM1,000)",
+    y = "Standardised residuals"
+  ) +
+  theme_minimal(base_size = 12)
+
+ggsave("output/m2_resid_plot.png", plot = m2_resid_plot)
+
+m2_qq_plot <- ggplot(m2_diag, aes(sample = std_resid)) +
+  stat_qq(colour = "#245570", size = 2.5) +
+  stat_qq_line(colour = "#C0392B") +
+  labs(
+    title = "M2: Normal Q-Q Plot of Standardised Residuals",
+    x = "Theoretical quantiles",
+    y = "Standardised residuals"
+  ) +
+  theme_minimal(base_size = 12)
+
+ggsave("output/m2_qq_plot.png", plot = m2_qq_plot)
+m2_resid_plot
+m2_qq_plot
 
 # -- Recalculate p, 2p/n and 4/n
 p_M2 <- M2$rank
 n_M2 <- nobs(M2)
-leverage_cutoff_m2 <- 2 * (p / n) # 0.125
-cook_cutoff_m2 <- 4 / n # 0.125
+leverage_cutoff_m2 <- 2 * (p_M2 / n_M2) # 0.125
+cook_cutoff_m2 <- 4 / n_M2 # 0.125
 
-# TODO find the greatest Cook value and report that branch's externally studentised residual and leverage.
-# TODO Apply the new leverage cutoff, and compare its classification with M1.
+# find the greatest Cook value and report that branch's externally studentised residual and leverage.
+cook_m2 <- cooks.distance(M2)
+max_cook_idx <- which.max(cook_m2)
+
+max_cook_table <- data.frame(
+  "Store ID"   = sales$store_id[max_cook_idx],
+  "Store Name" = sales$store_name[max_cook_idx],
+  "Cook's Distance" = round(cook_m2[max_cook_idx], 4),
+  "Externally Studentised Residual" = round(rstudent(M2)[max_cook_idx], 4),
+  "Leverage" = round(hatvalues(M2)[max_cook_idx], 4),
+  check.names = FALSE,
+  row.names = NULL
+)
+max_cook_table
+
+# Apply the new leverage cutoff, and compare its classification with M1.
+h_m1 <- hatvalues(M1)
+h_m2 <- hatvalues(M2)
+
+leverage_compare <- data.frame(
+  "Store ID"    = sales$store_id,
+  "Leverage M1" = round(h_m1, 4),
+  "High in M1"  = ifelse(h_m1 > cutoff_leverage_m1, "Yes", "No"),
+  "Leverage M2" = round(h_m2, 4),
+  "High in M2"  = ifelse(h_m2 > leverage_cutoff_m2, "Yes", "No"),
+  check.names = FALSE,
+  row.names = NULL
+)
+
+# show only branches flagged in at least one model
+leverage_compare[leverage_compare$`High in M1` == "Yes" |
+                leverage_compare$`High in M2` == "Yes", ]
 
 # ------------------------------------------------------------------------------------
 
 # ----- Question 3(d) -------------------------------------------------------------------
 
-# TODO Omit only the branch with the greatest M2 Cook value, and refit
-# TODO Calculate full and omitted-case advertising and customer_visits estimates, 
-# TODO and the omitted-minus-full change in each.
-# TODO At advertising = 35 and customer_visits = 150, calculate both fitted mean weekly_sales values, their difference and percentage change using the Q3(b) formula
-# TODO State whether either coefficient changes sign
-# TODO Explain why this data-selected omission does not establish that the branch is erroneous.
+# -- Omit only the branch with the greatest M2 Cook value, and refit
+omit_idx <- which.max(cooks.distance(M2))
+omitted_branch <- sales$store_id[omit_idx]
+
+M2_omit <- lm(weekly_sales ~ advertising + customer_visits,
+              data = sales[-omit_idx, ])
+
+# -- Calculate full and omitted-case advertising and customer_visits estimates and 
+# -- the omitted-minus-full change in each.
+terms <- c("advertising", "customer_visits")
+coef_compare <- data.frame(
+  "Term"         = terms,
+  "Full (n=32)"  = coef(M2)[terms],
+  "Omitted (n=31)" = coef(M2_omit)[terms],
+  check.names = FALSE,
+  row.names = NULL
+)
+coef_compare$`Change (omitted - full)` <-
+  coef_compare$`Omitted (n=31)` - coef_compare$`Full (n=32)`
+coef_compare$`Sign change` <- ifelse(
+  sign(coef_compare$`Omitted (n=31)`) != sign(coef_compare$`Full (n=32)`),
+  "Yes", "No"
+)
+coef_compare
+
+# -- At advertising = 35 and customer_visits = 150, calculate both fitted mean weekly_sales values, 
+# -- their difference and percentage change using the Q3(b) formula
+new_week <- data.frame(advertising = 35, customer_visits = 150)
+
+fit_full <- predict(M2, newdata = new_week)
+fit_omit <- predict(M2_omit, newdata = new_week)
+
+fit_diff <- fit_omit - fit_full
+fit_pct  <- 100 * fit_diff / fit_full
+
+data.frame(
+  "Full fit (RM1,000)"    = round(fit_full, 4),
+  "Omitted fit (RM1,000)" = round(fit_omit, 4),
+  "Difference (RM1,000)"  = round(fit_diff, 4),
+  "Percentage change (%)" = round(fit_pct, 2),
+  check.names = FALSE,
+  row.names = NULL
+)
+
+# -- Explain why this data-selected omission does not establish that the branch is erroneous.
+
+# This branch was removed because the data flagged it, not because there is
+# independent evidence that its record is wrong. A large Cook's distance only
+# shows that the branch is unusual relative to *this* model and that the
+# estimates are sensitive to it. Its sales may be genuine, for example a
+# festive week, a local promotion or a closure, and it may reveal something
+# the model misses. Selecting a point because it disagrees with the fit and
+# then refitting without it will always make the remaining data look more
+# consistent, so the improvement is not evidence of an error. Treating the
+# branch as erroneous would require checking it against the source records.
+# The omitted-case fit is best read as a sensitivity analysis showing how much
+# the conclusions depend on one branch.
 # ------------------------------------------------------------------------------------
