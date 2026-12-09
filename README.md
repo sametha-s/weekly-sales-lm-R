@@ -4,21 +4,13 @@
 To investigate how weekly sales are associated with weekly advertising expenditure, then adjusting for customer visits.
 
 ## Study Dataset
-```latex
-\begin{flushleft}
-\begin{tabular}{@{}ll@{}}
-\hline
-\textbf{Variable} & \textbf{Meaning} \\
-\hline
-store\_id & Branch ID (S01 - S32) \\
-store\_name & Branch label \\
-weekly\_sales & Weekly sales revenue (RM1,000) \\
-advertising & Weekly advertising expenditure (RM100) \\
-customer\_visits & Number of customer visits during the week \\
-\hline
-\end{tabular}
-\end{flushleft}
-```
+| Variable | Meaning |
+|----------|---------|
+| store_id | Brand ID (S01 - S32) |
+| store_name | Branch Label |
+| weekly_sales | Weekly Sales Revenue (RM1,000) |
+| advertising | Weekly Advertising Expenditure (RM100) |
+| customer_visits | Number of customer visits during the week |
 
 ## Screening Conventions (Cutoff Values)
 - Absolute Studentised Residuals > 2
@@ -76,17 +68,10 @@ Then, the store ID of the values that extend beyond the lower upper and fences w
 
 Flagged Stores: 
 
-\begin{flushleft}
-\begin{tabular}{@{}llr@{}}
-\hline
-\textbf{Store ID} & \textbf{Store Name} & \textbf{Weekly Sales (RM1000)} \\
-\hline
-S30 & Branch 30 & 77 \\
-S32 & Branch 32 & 10 \\
-\hline
-\end{tabular}
-\end{flushleft}
-
+| Store ID | Store Name | Weekly Sales (RM1000) |
+|----------|------------|-----------------------|
+| S30 | Branch 30 | 77 |
+| S32 | Branch 32 | 10 |
 
 
 ### 1.3 Boxplot of Weekly Sales Revenue
@@ -149,7 +134,7 @@ The advertising coefficient (0.6979) describes an association, not a causal effe
 ## 3.0 Question 1(c)
 
 ### 3.1 Standardised Residuals vs Fitted Values of M1
-```{r, echo = FALSE}
+```r, echo = FALSE
 diagnostics_M1 <- data.frame(
   fitted = fitted(M1),
   std_residual = rstandard(M1)
@@ -194,7 +179,7 @@ For fitted values between approximate RM39,000 and RM58,000 in weekly sales reve
 
 
 ### 3.2 Normal Q-Q Plot of M1
-```{r, echo = FALSE}
+```r, echo = FALSE
 qq_data <- data.frame(
   std_residual = rstandard(M1)
 )
@@ -233,17 +218,11 @@ The studentised residuals of the M1 model were found and branches were flagged w
 
 Flagged Branches:
 
-\begin{flushleft}
-\begin{tabular}{@{}llr@{}}
-\hline
-\textbf{Store ID} & \textbf{Store Name} & \textbf{Studentised Residual} \\
-\hline
-S29 & Branch 29 & 4.475580 \\
-S31 & Branch 31 & -4.353476 \\
-S32 & Branch 32 & -3.597472 \\
-\hline
-\end{tabular}
-\end{flushleft}
+| Store ID | Store Name | Studentised Residual |
+|----------|------------|----------------------|
+| S29 | Branch 29 | 4.475580 |
+| S31 | Branch 31 | -4.353476 |
+| S32 | Branch 32 | -3.597472 |
 
 ```{r, echo = FALSE, results = "hide"}
 data.frame(
@@ -278,18 +257,14 @@ where, $p$ counts every estimated regression coefficient including the intercept
 
 **Branches above the M1 leverage cutoff:**
 
-\begin{flushleft}
-\begin{tabular}{@{}lll@{}}
-\hline
-\textbf{Store ID} & \textbf{Store Name} & \textbf{Leverage} \\
-\hline
-S26 & Branch 26 & 0.1440 \\
-S30 & Branch 30 & 0.2591 \\
-S31 & Branch 31 & 0.1975 \\
-S32 & Branch 32 & 0.1910 \\
-\hline
-\end{tabular}
-\end{flushleft}
+| Store ID | Store Name | Leverage |
+|----------|------------|----------|
+| S26 | Branch 26 | 0.1440 |
+| S30 | Branch 30 | 0.2591 |
+| S31 | Branch 31 | 0.1975 |
+| S32 | Branch 32 | 0.1910 |
+
+
 
 ### 5.2 Is high leverage the same as a large residual or guaranteed influence?
 High leverage is not the same as a large residual, and neither guarantees that an observation is influential. Leverage depends only on the predictor where a branch has high leverage because its advertising expenditure is far from average, which gives it the potential to pull the fitted line. A residual depends on the response where it measures how far actual sales are from the predicted value. A high-leverage branch whose sales lie close to the line follows the trend and has little effect on the fit. 
@@ -316,34 +291,22 @@ sales$store_id[idx] # S31, S32, S29
 The Cook's distance for each branch of the M1 model was found and it's cutoff of $4/n$ where $n$ is the number of observations of M1. Branches 29, 31, and 32 were identified to have Cook values exceeding the cutoff value. 
 
 **Three branches with the largest Cook values:**
-\begin{flushleft}
-\begin{tabular}{@{}lllll@{}}
-\hline
-\textbf{Store ID} & \textbf{Store Name} & \textbf{Cook's Distance} & \textbf{Studentised Residual}  & \textbf{Leverage} \\
-\hline
-S31 & Branch 31 & 1.4587 & -4.3535 & 0.1975 \\
-S32 & Branch 32 & 1.0928 & -3.5974 & 0.1910 \\
-S29 & Branch 29 & 0.2393 & 4.4756 & 0.0376 \\
-\hline
-\end{tabular}
-\end{flushleft}
+| Store ID | Store Name | Cook's Distance | Studentised Residual | Leverage |
+|----------|------------|-----------------|----------------------|----------|
+| S31 | Branch 31 | 1.4587 | -4.3535 | 0.1975 |
+| S32 | Branch 32 | 1.0928 | -3.5974 | 0.1910 |
+| S29 | Branch 29 | 0.2393 | 4.4756 | 0.0376 |
 
 Branch 31 (S31) has the greatest Cook's Distance of approximately 1.4587.
 
 **Screening Columns (Do the above values exceed their cutoffs?):**
 
 
-\begin{flushleft}
-\begin{tabular}{@{}l l p{3.2cm} p{3.2cm} p{3.2cm}@{}}
-\hline
-\textbf{Store ID} & \textbf{Store Name} & \textbf{Cook's Distance $>$ Cutoff} & \textbf{Studentised Residual $>$ Cutoff}  & \textbf{Leverage $>$ Cutoff} \\
-\hline
-S31 & Branch 31 & Yes & Yes & Yes \\
-S32 & Branch 32 & Yes & Yes & Yes \\
-S29 & Branch 29 & Yes & Yes & No \\
-\hline
-\end{tabular}
-\end{flushleft}
+| Store ID | Store Name | Cook > Cutoff | RStudent > Cutoff | Leverage > Cutoff |
+|----------|------------|---------------|-------------------|-------------------|
+| S31 | Branch 31 | Yes | Yes | Yes |
+| S32 | Branch 32 | Yes | Yes | Yes |
+| S29 | Branch 29 | Yes | Yes | No |
 
 where,
 $$\text{Cook's Distance Cutoff} = 4/n = 0.125$$
@@ -377,16 +340,10 @@ sign(full_slope) == sign(omitted_slope) # TRUE: no change in direction
 The value with the greatest M1 Cook's Distance value omitted from the data (Branch 31) and a linear model was refitted onto the omitted-case data.
 
 **Comparison of Full-Data and Omitted-Case:**
-\begin{flushleft}
-\begin{tabular}{@{}l l p{3.2cm} p{3.2cm} p{3.2cm}@{}}
-\hline
-\textbf{Model} & \textbf{Intercept} & \textbf{Advertising Coefficient} & \textbf{Standard Error}  & \textbf{95\% Confidence Interval} \\
-\hline
-Full-Data & 21.11 & 0.6979 & 0.0991 & (0.4955 - 0.9004) \\
-Omitted-Case & 15.64 & 0.8533 & 0.0862 & (0.6771, 1.03) \\
-\hline
-\end{tabular}
-\end{flushleft}
+| Model | Intercept | Advertising Coef | Standard Error | 95% CI |
+|-------|-----------|------------------|----------------|--------|
+| Full-Data | 21.11 | 0.6979 | 0.0991 | (0.4955 - 0.9004) |
+| Omitted-Case | 15.64 | 0.8533 | 0.0862 | (0.6771, 1.03) |
 
 Omitting branch 31 increased the advertising coefficient from 0.6979 to
 0.8533, a change of +0.1554 (about 22%). In context, the estimated increase in
